@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>English Master - Phrasal Verbs</title><link rel="stylesheet" href="style.css"></head>
+<body>
+    <header><div><h1>🧩 Phrasal Verbs</h1></div><button class="back-btn" onclick="window.location.href='index.html'">🏠 Menu</button></header>
+    <div class="controls"><select id="mode-select" onchange="resetAndLoad()"><option value="study">Modo: Estudar</option><option value="test">Modo: Praticar (Teste)</option></select><button onclick="toggleTheme()">🌓 Tema</button></div>
+    <div id="app-content"></div>
+    <div class="nav-controls"><button id="btn-prev" class="btn-secondary" onclick="prevItem()">⬅️ Voltar</button><span id="card-counter">0 / 0</span><button id="btn-next" onclick="nextItem()">Avançar ➡️</button></div>
+    <script src="js/db_phrasals.js"></script>
+    <script>
+        let currentIndex = 0; let currentMode = 'study';
+        function toggleTheme() { document.body.getAttribute('data-theme') === 'dark' ? document.body.removeAttribute('data-theme') : document.body.setAttribute('data-theme', 'dark'); }
+        function speakText(text) { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85; window.speechSynthesis.speak(u); } }
+        function resetAndLoad() { currentIndex = 0; currentMode = document.getElementById('mode-select').value; renderCard(); updateNavigation(); }
+        
+function renderCard() {
+    const c = document.getElementById('app-content'); const i = db[currentIndex]; c.innerHTML = '';
+    if (currentMode === 'study') {
+        c.innerHTML = `<div class="study-card"><span class="header-label">Phrasal Verb</span><div class="main-title">${i.phrasal}</div><div class="phoneme">Significa: ${i.meaning}</div><div class="translation">${i.translation}</div><div class="support-text"><strong>Example:</strong> ${i.support}</div><button class="audio-btn" onclick="speakText('${i.support}')">🔊 Ouvir</button>
+                              <a href="https://youglish.com/pronounce/${i.phrasal}/english" target="_blank" class="youglish-link">🎥 Praticar no YouGlish</a></div>`;
+    } else {
+        c.innerHTML = `<div class="study-card"><h3 style="color:var(--primary);">Qual Phrasal Verb significa:</h3><div class="main-title" style="margin:20px 0;">"${i.meaning}"<br><span style="font-size:1rem; color:var(--secondary);">(${i.translation})</span></div><div class="test-input-group"><input type="text" id="answer-input" placeholder="Digite o Phrasal Verb" onkeypress="handleEnter(event)"></div><button onclick="checkAnswer()">Verificar</button><div id="feedback-area"></div></div>`;
+        setTimeout(() => document.getElementById('answer-input').focus(), 100);
+    }
+}
+function checkAnswer() {
+    const input = document.getElementById('answer-input'); const fb = document.getElementById('feedback-area'); const i = db[currentIndex];
+    fb.style.display = 'block';
+    if (input.value.trim().toLowerCase() === i.phrasal.toLowerCase()) { fb.className = 'correct'; fb.innerHTML = `<h4>✅ Perfeito!</h4>`; } 
+    else { fb.className = 'incorrect'; fb.innerHTML = `<h4>❌ Incorreto. Era: <strong>${i.phrasal}</strong></h4>`; }
+    fb.innerHTML += `<div class="support-text"><strong>Exemplo:</strong> ${i.support}</div><button class="audio-btn" onclick="speakText('${i.support}')">🔊 Ouvir</button>`;
+    input.disabled = true;
+}
+
+        function handleEnter(e) { if (e.key === 'Enter') checkAnswer(); }
+        function updateNavigation() { document.getElementById('card-counter').innerText = `${currentIndex + 1} / ${db.length}`; document.getElementById('btn-prev').disabled = (currentIndex === 0); document.getElementById('btn-next').disabled = (currentIndex === db.length - 1); }
+        function prevItem() { if (currentIndex > 0) { currentIndex--; renderCard(); updateNavigation(); } }
+        function nextItem() { if (currentIndex < db.length - 1) { currentIndex++; renderCard(); updateNavigation(); } }
+        window.onload = resetAndLoad;
+    </script>
+</body></html>

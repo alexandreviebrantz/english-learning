@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>English Master - Sentence Stress</title><link rel="stylesheet" href="style.css"></head>
+<body>
+    <header><div><h1>🎵 Sentence Stress</h1></div><button class="back-btn" onclick="window.location.href='index.html'">🏠 Menu</button></header>
+    <div class="controls"><select id="mode-select" onchange="resetAndLoad()"><option value="study">Modo: Estudar</option></select><button onclick="toggleTheme()">🌓 Tema</button></div>
+    <div id="app-content"></div>
+    <div class="nav-controls"><button id="btn-prev" class="btn-secondary" onclick="prevItem()">⬅️ Voltar</button><span id="card-counter">0 / 0</span><button id="btn-next" onclick="nextItem()">Avançar ➡️</button></div>
+    <script src="js/db_stress.js"></script>
+    <script>
+        let currentIndex = 0; let currentMode = 'study';
+        function toggleTheme() { document.body.getAttribute('data-theme') === 'dark' ? document.body.removeAttribute('data-theme') : document.body.setAttribute('data-theme', 'dark'); }
+        function speakText(text) { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85; window.speechSynthesis.speak(u); } }
+        function resetAndLoad() { currentIndex = 0; currentMode = document.getElementById('mode-select').value; renderCard(); updateNavigation(); }
+        
+function renderCard() {
+    const c = document.getElementById('app-content'); const i = db[currentIndex]; c.innerHTML = '';
+    c.innerHTML = `<div class="study-card"><span class="header-label">${i.focus}</span><div class="main-title" style="font-size:2.5rem; letter-spacing: 2px;">${i.sentence}</div><div class="translation">${i.translation}</div><div class="support-text"><strong>Por que?</strong> ${i.support}</div><button class="audio-btn" onclick="speakText('${i.sentence}')" style="padding:20px; font-size:1.5rem;">🔊 Tocar Entonação</button></div>`;
+    setTimeout(() => speakText(i.sentence), 500);
+}
+function checkAnswer() {}
+
+        function handleEnter(e) { if (e.key === 'Enter') checkAnswer(); }
+        function updateNavigation() { document.getElementById('card-counter').innerText = `${currentIndex + 1} / ${db.length}`; document.getElementById('btn-prev').disabled = (currentIndex === 0); document.getElementById('btn-next').disabled = (currentIndex === db.length - 1); }
+        function prevItem() { if (currentIndex > 0) { currentIndex--; renderCard(); updateNavigation(); } }
+        function nextItem() { if (currentIndex < db.length - 1) { currentIndex++; renderCard(); updateNavigation(); } }
+        window.onload = resetAndLoad;
+    </script>
+</body></html>

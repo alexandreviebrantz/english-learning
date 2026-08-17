@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Master - Verbs</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div><h1>Verbs Master</h1></div>
+        <button class="back-btn" onclick="window.location.href='index.html'">⬅ Menu</button>
+    </header>
+    
+    <div class="controls">
+        <input type="text" id="search-verb" placeholder="🔍 Pesquisar verbo ou tradução..." oninput="searchVerb()">
+        <select id="level-select" onchange="resetAndLoad()">
+            <option value="basic">Nível: Básico</option>
+            <option value="intermediate">Nível: Intermediário</option>
+            <option value="advanced">Nível: Avançado</option>
+        </select>
+        <select id="mode-select" onchange="resetAndLoad()">
+            <option value="study">Modo: Estudar</option>
+            <option value="test">Modo: Praticar</option>
+        </select>
+        <button onclick="toggleTheme()">🌓 Tema</button>
+    </div>
+    
+    <div id="app-content"></div>
+    
+    <div class="nav-controls">
+        <button id="btn-prev" class="btn-secondary" onclick="prevItem()">⬅ Voltar</button>
+        <span id="card-counter">0 / 0</span>
+        <button id="btn-next" onclick="nextItem()">Avançar ➡</button>
+    </div>
+
+    <script src="js/db_verbs.js"></script>
+    <script>
+        // Injeta o nível Intermediário no array do banco
+        let advancedCount = 0;
+        if(typeof db !== 'undefined') {
+            db.forEach(verb => {
+                if (verb.level === 'advanced') {
+                    if (advancedCount < 1000) {
+                        verb.level = 'intermediate';
+                    }
+                    advancedCount++;
+                }
+            });
+        }
+
+        let filteredVerbs = []; 
+        let currentIndex = 0; 
+        let missingTense = ''; 
+        let currentMode = 'study';
+        
+        function toggleTheme() { 
+            document.body.getAttribute('data-theme') === 'dark' ? 
+            document.body.removeAttribute('data-theme') : 
+            document.body.setAttribute('data-theme', 'dark'); 
+        }
+        
+        function speakFullCard(v) { 
+            if ('speechSynthesis' in window) { 
+                window.speechSynthesis.cancel(); 
+                const u = new SpeechSynthesisUtterance(`Present. ${v.present}. Past. ${v.past}. Future. ${v.future}. Application. ${v.support}`); 
+                u.lang = 'en-US'; 
+                u.rate = 0.85; 
+                window.speechSynthesis.speak(u); 
+            } 
+        }
+        
+        function resetAndLoad() { 
+            document.getElementById('search-verb').value = '';
+            currentIndex = 0; 
+            loadContent(); 
+        }
+        
+        function loadContent() { 
+            if (typeof db === 'undefined') return; 
+            currentMode = document.getElementById('mode-select').value; 
+            filteredVerbs = db.filter(v => v.level === document.getElementById('level-select').value); 
+            
+            if(filteredVerbs.length === 0) {
+                document.getElementById('app-content').innerHTML = '<div class="study-card"><h3>Nenhum verbo encontrado para este nível.</h3></div>';
+                document.getElementById('card-counter').innerText = '0 / 0';
+                document.getElementById('btn-prev').disabled = true;
+                document.getElementById('btn-next').disabled = true;
+                return;
+            }
+            renderCard(); 
+            updateNavigation(); 
+        }
+        
+        function searchVerb() {
+            const query = document.getElementById('search-verb').value.trim().toLowerCase();
+            
+            // Se apagar a pesquisa, volta ao fluxo normal
+            if (query === '') {
+                loadContent(); 
+                return;
+            }
+            
+            // Filtra ignorando o nível selecionado
+            filteredVerbs = db.filter(v => 
+                v.present.toLowerCase().includes(query) || 
+                v.past.toLowerCase().includes(query) || 
+                v.future.toLowerCase().includes(query) ||
+                (v.translation && v.translation.toLowerCase().includes(query))
+            );
+            
+            currentIndex = 0;
+            
+            if (filteredVerbs.length > 0) {
+                currentMode = 'study'; 
+                document.getElementById('mode-select').value = 'study';
+                renderCard();
+                updateNavigation();
+            } else {
+                const c = document.getElementById('app-content');
+                c.innerHTML = '<div class="study-card"><h3 style="color: var(--error);">Nenhum verbo encontrado.</h3><p style="color: var(--secondary); margin-top: 10px;">Tente pesquisar por outra forma verbal ou tradução.</p></div>';
+                document.getElementById('card-counter').innerText = '0 / 0';
+                document.getElementById('btn-prev').disabled = true;
+                document.getElementById('btn-next').disabled = true;
+            }
+        }
+
+        function renderCard() { 
+            const c = document.getElementById('app-content'); 
+            const v = filteredVerbs[currentIndex]; 
+            c.innerHTML = ''; 
+            if (currentMode === 'study') { 
+                renderStudyMode(v, c); 
+            } else { 
+                missingTense = ['present', 'past', 'future'][Math.floor(Math.random() * 3)]; 
+                renderTestMode(v, c); 
+            } 
+        }
+        
+        function renderStudyMode(v, c) { 
+            const card = document.createElement('div'); 
+            card.className = 'study-card'; 
+            const jsStr = JSON.stringify(v).replace(/"/g, '&quot;'); 
+            card.innerHTML = `<span class="header-label">Verb</span>
+                              <div class="main-title">${v.present}</div>
+                              <div class="translation">${v.translation || ''}</div>
+                              <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+                                  <div><small>Presente</small><br><strong>${v.present}</strong><br><span class="phoneme">${v.phoneme_present ? '/'+v.phoneme_present+'/' : ''}</span></div>
+                                  <div><small>Passado</small><br><strong>${v.past}</strong><br><span class="phoneme">${v.phoneme_past ? '/'+v.phoneme_past+'/' : ''}</span></div>
+                                  <div><small>Futuro</small><br><strong>${v.future}</strong><br><span class="phoneme">${v.phoneme_future ? '/'+v.phoneme_future+'/' : ''}</span></div>
+                              </div>
+                              <div class="support-text"><strong>Frase de aplicação:</strong> ${v.support}</div>
+                              <button class="audio-btn" onclick="speakFullCard(${jsStr})">🔊 Ouvir Tempos e Frase</button>
+                              <a href="https://youglish.com/pronounce/${v.present}/english" target="_blank" class="youglish-link">🎥 Praticar no YouGlish</a>`; 
+            c.appendChild(card); 
+        }
+        
+        function renderTestMode(v, c) { 
+            let labels = { present: 'Presente', past: 'Passado', future: 'Futuro' }; 
+            let dp = missingTense === 'present' ? '???' : v.present; 
+            let dpa = missingTense === 'past' ? '???' : v.past; 
+            let df = missingTense === 'future' ? '???' : v.future; 
+            
+            const card = document.createElement('div'); 
+            card.className = 'study-card'; 
+            card.innerHTML = `<h3 style="color: var(--primary);">Complete o verbo que falta:</h3>
+                              <p style="margin-top: 10px; color: var(--secondary);">Tempo: <strong>${labels[missingTense]}</strong></p>
+                              <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+                                  <div><small>Presente</small><br><strong>${dp}</strong></div>
+                                  <div><small>Passado</small><br><strong>${dpa}</strong></div>
+                                  <div><small>Futuro</small><br><strong>${df}</strong></div>
+                              </div>
+                              <div class="test-input-group">
+                                  <input type="text" id="answer-input" placeholder="Digite em inglês" onkeypress="handleEnter(event)">
+                              </div>
+                              <button onclick="checkAnswer()">Verificar Resposta</button>
+                              <div id="feedback-area"></div>`; 
+            c.appendChild(card); 
+            setTimeout(() => document.getElementById('answer-input').focus(), 100); 
+        }
+        
+        function handleEnter(e) { 
+            if (e.key === 'Enter') checkAnswer(); 
+        }
+        
+        function checkAnswer() { 
+            const input = document.getElementById('answer-input'); 
+            const fb = document.getElementById('feedback-area'); 
+            const v = filteredVerbs[currentIndex]; 
+            
+            fb.style.display = 'block'; 
+            if (input.value.trim().toLowerCase() === v[missingTense].toLowerCase()) { 
+                fb.className = 'correct'; 
+                fb.innerHTML = `<h4>✅ Correto!</h4><p>A forma é <strong>${v[missingTense]}</strong>.</p>`; 
+            } else { 
+                fb.className = 'incorrect'; 
+                fb.innerHTML = `<h4>❌ Incorreto.</h4><p>A forma era <strong>${v[missingTense]}</strong>.</p>`; 
+            } 
+            fb.innerHTML += `<div class="support-text"><strong>Frase de aplicação:</strong> ${v.support}</div>`; 
+            input.disabled = true; 
+            speakFullCard(v); 
+        }
+        
+        function updateNavigation() { 
+            document.getElementById('card-counter').innerText = `${currentIndex + 1} / ${filteredVerbs.length}`; 
+            document.getElementById('btn-prev').disabled = (currentIndex === 0); 
+            document.getElementById('btn-next').disabled = (currentIndex === filteredVerbs.length - 1); 
+        }
+        
+        function prevItem() { 
+            if (currentIndex > 0) { currentIndex--; renderCard(); updateNavigation(); } 
+        }
+        
+        function nextItem() { 
+            if (currentIndex < filteredVerbs.length - 1) { currentIndex++; renderCard(); updateNavigation(); } 
+        }
+        
+        window.onload = resetAndLoad;
+    </script>
+</body>
+</html>

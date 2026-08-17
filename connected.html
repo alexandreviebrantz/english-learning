@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>English Master - Connected Speech</title><link rel="stylesheet" href="style.css"></head>
+<body>
+    <header><div><h1>🔗 Connected Speech</h1></div><button class="back-btn" onclick="window.location.href='index.html'">🏠 Menu</button></header>
+    <div class="controls"><select id="mode-select" onchange="resetAndLoad()"><option value="study">Modo: Estudar</option><option value="test">Modo: Praticar (Teste)</option></select><button onclick="toggleTheme()">🌓 Tema</button></div>
+    <div id="app-content"></div>
+    <div class="nav-controls"><button id="btn-prev" class="btn-secondary" onclick="prevItem()">⬅️ Voltar</button><span id="card-counter">0 / 0</span><button id="btn-next" onclick="nextItem()">Avançar ➡️</button></div>
+    <script src="js/db_connected.js"></script>
+    <script>
+        let currentIndex = 0; let currentMode = 'study';
+        function toggleTheme() { document.body.getAttribute('data-theme') === 'dark' ? document.body.removeAttribute('data-theme') : document.body.setAttribute('data-theme', 'dark'); }
+        function speakText(text) { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85; window.speechSynthesis.speak(u); } }
+        function resetAndLoad() { currentIndex = 0; currentMode = document.getElementById('mode-select').value; renderCard(); updateNavigation(); }
+        
+function renderCard() {
+    const c = document.getElementById('app-content'); const i = db[currentIndex]; c.innerHTML = '';
+    if (currentMode === 'study') {
+        c.innerHTML = `<div class="study-card"><span class="header-label">${i.type}</span><div class="main-title">${i.formal}</div><div class="main-title" style="font-size:3rem;">👉 ${i.connected}</div><div class="translation">${i.translation}</div><div class="support-text"><strong>Example:</strong> ${i.support}</div><button class="audio-btn" onclick="speakText('${i.formal}')">🔊 Ouvir Pronúncia Natural</button>
+                              <a href="https://youglish.com/pronounce/${i.formal}/english" target="_blank" class="youglish-link">🎥 Praticar no YouGlish</a></div>`;
+    } else {
+        c.innerHTML = `<div class="study-card"><h3 style="color:var(--primary);">Ouça e digite a frase formal:</h3><button class="audio-btn" onclick="speakText('${i.formal}')" style="font-size:2rem; padding:20px;">🎧 Tocar Áudio</button><div class="test-input-group"><input type="text" id="answer-input" placeholder="O que você ouviu?" onkeypress="handleEnter(event)"></div><button onclick="checkAnswer()">Verificar</button><div id="feedback-area"></div></div>`;
+        setTimeout(() => document.getElementById('answer-input').focus(), 100);
+    }
+}
+function checkAnswer() {
+    const input = document.getElementById('answer-input'); const fb = document.getElementById('feedback-area'); const i = db[currentIndex];
+    fb.style.display = 'block';
+    if (input.value.trim().toLowerCase() === i.formal.toLowerCase()) { fb.className = 'correct'; fb.innerHTML = `<h4>✅ Correto!</h4>`; } 
+    else { fb.className = 'incorrect'; fb.innerHTML = `<h4>❌ Incorreto. Era: <strong>${i.formal}</strong></h4>`; }
+    fb.innerHTML += `<div class="support-text"><strong>Como eles falam:</strong> ${i.connected}<br><strong>Exemplo:</strong> ${i.support}</div>`;
+    input.disabled = true;
+}
+
+        function handleEnter(e) { if (e.key === 'Enter') checkAnswer(); }
+        function updateNavigation() { document.getElementById('card-counter').innerText = `${currentIndex + 1} / ${db.length}`; document.getElementById('btn-prev').disabled = (currentIndex === 0); document.getElementById('btn-next').disabled = (currentIndex === db.length - 1); }
+        function prevItem() { if (currentIndex > 0) { currentIndex--; renderCard(); updateNavigation(); } }
+        function nextItem() { if (currentIndex < db.length - 1) { currentIndex++; renderCard(); updateNavigation(); } }
+        window.onload = resetAndLoad;
+    </script>
+</body></html>
